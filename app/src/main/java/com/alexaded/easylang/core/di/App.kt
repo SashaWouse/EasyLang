@@ -8,6 +8,7 @@ import com.alexaded.easylang.data.local.AppDatabase
 import com.alexaded.easylang.data.remote.GeminiService
 
 class App : Application() {
+
     lateinit var db: AppDatabase
         private set
     lateinit var gemini: GeminiService
@@ -15,8 +16,21 @@ class App : Application() {
 
     override fun onCreate() {
         super.onCreate()
-        db = Room.databaseBuilder(this, AppDatabase::class.java, "easylang.db").build()
-        gemini = GeminiService("gemini-1.5-flash", BuildConfig.GAI_API_KEY)
-        UserPrefs.init(this)
+
+        // 1) Init DataStore (no Context kept inside UserPrefs)
+        UserPrefs.init(applicationContext)
+
+        // 2) Init Room with applicationContext
+        db = Room.databaseBuilder(
+            applicationContext,
+            AppDatabase::class.java,
+            "easylang.db"
+        ).build()
+
+        // 3) Init Gemini client
+        gemini = GeminiService(
+            model = "gemini-1.5-flash",
+            apiKey = BuildConfig.GAI_API_KEY
+        )
     }
 }

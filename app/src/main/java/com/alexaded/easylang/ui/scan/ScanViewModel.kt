@@ -1,5 +1,8 @@
 package com.alexaded.easylang.ui.scan
 
+import android.util.Log
+import androidx.compose.runtime.State
+import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.alexaded.easylang.data.repo.ScanRepository
@@ -13,19 +16,29 @@ data class ScanUiState(
 )
 
 class ScanViewModel(private val repo: ScanRepository) : ViewModel() {
-    var state = androidx.compose.runtime.mutableStateOf(ScanUiState())
-        private set
+
+    private val _state = mutableStateOf(ScanUiState())
+    val state: State<ScanUiState> = _state
 
     fun analyze(jpeg: ByteArray, targetLang: String) {
+        Log.d("ScanVM", "Analyze start bytes=${jpeg.size}, lang=$targetLang")
         viewModelScope.launch {
-            state.value = state.value.copy(loading = true, error = null)
+            _state.value = _state.value.copy(loading = true, error = null)
             val r = repo.scan(jpeg, targetLang)
-            state.value = r.fold(
-                onSuccess = { ScanUiState(result = it) },
-                onFailure = { ScanUiState(error = it.message ?: "Failed") }
+            _state.value = r.fold(
+                onSuccess = {
+                    Log.d("ScanVM", "Analyze success: $it")
+                    ScanUiState(result = it)
+                },
+                onFailure = {
+                    Log.e("ScanVM", "Analyze failed", it)
+                    ScanUiState(error = it.message ?: "Failed")
+                }
             )
         }
     }
 
-    fun clearResult() { state.value = ScanUiState() }
+    fun clearResult() {
+        _state.value = ScanUiState()
+    }
 }

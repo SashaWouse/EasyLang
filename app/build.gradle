@@ -5,6 +5,11 @@ plugins {
     id 'org.jetbrains.kotlin.kapt'
 }
 
+// Read local.properties
+def localProps = new Properties()
+localProps.load(new FileInputStream(rootProject.file("local.properties")))
+def aiKey = localProps.getProperty("GAI_API_KEY", "")
+
 android {
     namespace 'com.alexaded.easylang'
     compileSdkVersion 34   // use 36 only if you installed it
@@ -15,7 +20,7 @@ android {
         targetSdkVersion 34
         versionCode 1
         versionName "1.0"
-        buildConfigField "String", "GAI_API_KEY", "\"YOUR_KEY_HERE\""
+        buildConfigField "String", "GAI_API_KEY", "\"${aiKey}\""
     }
 
     buildFeatures {

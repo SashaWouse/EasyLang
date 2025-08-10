@@ -14,24 +14,45 @@ class GeminiService(model: String, apiKey: String) {
 
     suspend fun analyze(imageJpeg: ByteArray, targetLang: String): VisionResult {
         val prompt = """
-            Return ONLY JSON.
+            You are a JSON API. Respond with ONLY valid JSON, no extra text.
             Identify the everyday object in the image and translate to $targetLang.
+            Output exactly this shape:
             {
-              "label_en": "", "label_target": "",
-              "ipa": null, "example_target": "",
-              "confidence": 0.0, "notes": ""
+              "label_en": "",
+              "label_target": "",
+              "ipa": "<must always include IPA pronunciation, estimate if unknown>",
+              "example_target": "",
+              "confidence": 0.0,
+              "notes": ""
             }
         """.trimIndent()
 
         val bitmap = BitmapFactory.decodeByteArray(imageJpeg, 0, imageJpeg.size)
+            ?: error("Could not decode image bytes")
 
         val input = content {
             text(prompt)
             image(bitmap)
         }
 
-        val json = client.generateContent(input).text ?: error("Empty")
-        val o = JSONObject(json)
+        // Call model
+        val raw = client.generateContent(input).text ?: error("Empty model response")
+
+        // --- sanitize non-JSON wrappers (markdown/code fences/extra text) ---
+        val cleaned = raw
+            .replace("```json", "")
+            .replace("```", "")
+            .trim()
+        val jsonOnly = cleaned.substringAfter("{", missingDelimiterValue = "")
+            .substringBeforeLast("}", missingDelimiterValue = "")
+            .let { if (it.isNotEmpty()) "{${it}}" else cleaned }
+
+        val o = try {
+            JSONObject(jsonOnly)
+        } catch (e: Exception) {
+            // surface a helpful message (you can log `raw` during debug)
+            throw IllegalStateException("Model returned non-JSON. First 100 chars: ${cleaned.take(100)}", e)
+        }
 
         return VisionResult(
             labelEn = o.getString("label_en"),

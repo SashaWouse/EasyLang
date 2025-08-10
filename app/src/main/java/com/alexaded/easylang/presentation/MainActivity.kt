@@ -16,8 +16,6 @@ import androidx.core.content.ContextCompat
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
-
-// imports you were missing:
 import com.alexaded.easylang.core.di.App
 import com.alexaded.easylang.data.repo.ScanRepository
 import com.alexaded.easylang.data.repo.VocabRepository
@@ -41,7 +39,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             // build repositories from Application singletons
             val app = LocalContext.current.applicationContext as App
-            val scanVm = remember { ScanViewModel(ScanRepository(app.gemini)) }
+            val scanVm = remember { ScanViewModel(ScanRepository(app.gemini, app)) }
             val vocabRepo = remember { VocabRepository(app.db.vocab()) }
             val vocabVm = remember { VocabListViewModel(vocabRepo) }
             val reviewVm = remember { ReviewViewModel(vocabRepo) }

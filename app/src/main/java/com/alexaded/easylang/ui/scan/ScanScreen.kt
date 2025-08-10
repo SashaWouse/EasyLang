@@ -1,16 +1,26 @@
 package com.alexaded.easylang.ui.scan
 
-import android.content.Context
-import android.graphics.Bitmap
-import android.graphics.BitmapFactory
-import android.util.Size
+import android.util.Log
 import android.view.ViewGroup
-import androidx.camera.core.*
+import android.widget.Toast
+import androidx.camera.core.CameraSelector
+import androidx.camera.core.ImageCapture
+import androidx.camera.core.ImageCaptureException
+import androidx.camera.core.Preview
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
-import androidx.compose.foundation.layout.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.Snackbar
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -18,49 +28,47 @@ import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
-import android.graphics.ImageFormat
 import com.alexaded.easylang.ui.components.ResultCard
-import java.io.ByteArrayOutputStream
-import java.util.concurrent.Executors
+import java.io.File
 
 @Composable
 fun ScanScreen(
     viewModel: ScanViewModel,
-    targetLang: String = "fr",               // TODO: read from UserPrefs
+    targetLang: String = "fr",
     onSaved: () -> Unit = {}
 ) {
-    val state by viewModel.state
-    val context = LocalContext.current
+    val ctx = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current
-    val executor = remember { Executors.newSingleThreadExecutor() }
+    val state by viewModel.state
 
     var imageCapture by remember { mutableStateOf<ImageCapture?>(null) }
 
     Box(Modifier.fillMaxSize()) {
-        // Camera Preview
+
+        // Camera preview + bind
         AndroidView(
             modifier = Modifier.fillMaxSize(),
-            factory = { ctx ->
-                val previewView = PreviewView(ctx).apply {
+            factory = { context ->
+                val previewView = PreviewView(context).apply {
+                    scaleType = PreviewView.ScaleType.FILL_CENTER
                     layoutParams = ViewGroup.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT,
                         ViewGroup.LayoutParams.MATCH_PARENT
                     )
-                    scaleType = PreviewView.ScaleType.FILL_CENTER
                 }
-                val cameraProviderFuture = ProcessCameraProvider.getInstance(ctx)
+
+                val cameraProviderFuture = ProcessCameraProvider.getInstance(context)
                 cameraProviderFuture.addListener({
                     val cameraProvider = cameraProviderFuture.get()
 
-                    val preview = Preview.Builder()
-                        .build()
-                        .also { it.setSurfaceProvider(previewView.surfaceProvider) }
+                    val preview = Preview.Builder().build().also {
+                        it.setSurfaceProvider(previewView.surfaceProvider)
+                    }
 
                     val capture = ImageCapture.Builder()
-                        .setTargetResolution(Size(1080, 1080))
                         .setCaptureMode(ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY)
+                        .setJpegQuality(90)
                         .build()
-
                     imageCapture = capture
 
                     try {
@@ -71,8 +79,11 @@ fun ScanScreen(
                             preview,
                             capture
                         )
-                    } catch (_: Exception) { }
-                }, ContextCompat.getMainExecutor(ctx))
+                    } catch (e: Exception) {
+                        Log.e("ScanScreen", "bindToLifecycle failed", e)
+                        Toast.makeText(context, "Camera error: ${e.message}", Toast.LENGTH_SHORT).show()
+                    }
+                }, ContextCompat.getMainExecutor(context))
 
                 previewView
             }
@@ -81,17 +92,41 @@ fun ScanScreen(
         // Scan button
         FloatingActionButton(
             onClick = {
-                val cap = imageCapture ?: return@FloatingActionButton
+                val cap = imageCapture ?: run {
+                    Toast.makeText(ctx, "Camera not ready", Toast.LENGTH_SHORT).show()
+                    return@FloatingActionButton
+                }
+
+                val temp = File.createTempFile("scan_", ".jpg", ctx.cacheDir)
+                val out = ImageCapture.OutputFileOptions.Builder(temp).build()
+
                 cap.takePicture(
-                    executor,
-                    object : ImageCapture.OnImageCapturedCallback() {
-                        override fun onCaptureSuccess(image: ImageProxy) {
-                            val bytes = imageProxyToJpeg(image)
-                            image.close()
-                            viewModel.analyze(bytes, targetLang)
+                    out,
+                    ContextCompat.getMainExecutor(ctx),
+                    object : ImageCapture.OnImageSavedCallback {
+                        override fun onError(exc: ImageCaptureException) {
+                            Log.e("ScanScreen", "capture error", exc)
+                            Toast.makeText(ctx, "Capture failed: ${exc.message}", Toast.LENGTH_SHORT).show()
+                            temp.delete()
                         }
-                        override fun onError(exception: ImageCaptureException) {
-                            // you could show a snackbar
+
+                        override fun onImageSaved(result: ImageCapture.OutputFileResults) {
+                            try {
+                                val size = temp.length()
+                                Log.d("ScanScreen", "saved: ${result.savedUri} size=$size")
+                                if (size <= 0) {
+                                    Toast.makeText(ctx, "Empty capture", Toast.LENGTH_SHORT).show()
+                                    return
+                                }
+                                val bytes = temp.readBytes()
+                                Toast.makeText(ctx, "Captured ${bytes.size / 1024} KB", Toast.LENGTH_SHORT).show()
+                                viewModel.analyze(bytes, targetLang)
+                            } catch (e: Exception) {
+                                Log.e("ScanScreen", "read bytes failed", e)
+                                Toast.makeText(ctx, "Read failed: ${e.message}", Toast.LENGTH_SHORT).show()
+                            } finally {
+                                temp.delete()
+                            }
                         }
                     }
                 )
@@ -105,33 +140,24 @@ fun ScanScreen(
             CircularProgressIndicator(Modifier.align(Alignment.Center))
         }
 
+        state.error?.let { msg ->
+            Snackbar(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(16.dp)
+            ) { Text(msg) }
+        }
+
         state.result?.let { r ->
             ResultCard(
                 result = r,
                 onSave = {
-                    // TODO: call SaveVocabUseCase here after you wire repository
+                    // TODO: Save to DB (use your SaveVocabUseCase)
                     onSaved()
                     viewModel.clearResult()
                 },
                 onDismiss = { viewModel.clearResult() }
             )
         }
-    }
-}
-
-/** Convert ImageProxy -> JPEG ByteArray (works well with your GeminiService) */
-private fun imageProxyToJpeg(image: ImageProxy): ByteArray {
-    val buffer = image.planes.first().buffer
-    val bytes = ByteArray(buffer.remaining()).also { buffer.get(it) }
-    // Some devices produce YUV; a safe path is to render to Bitmap via YuvToRgb
-    return if (image.format == ImageFormat.JPEG) {
-        bytes
-    } else {
-        // Fallback: use ImageCapture with OUTPUT_FILE_OPTIONS to ensure JPEG, or convert YUV→Bitmap
-        // Here we do a quick Bitmap decode-encode in case it's already JPEG-like
-        val bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
-        val out = ByteArrayOutputStream()
-        bmp.compress(Bitmap.CompressFormat.JPEG, 90, out)
-        out.toByteArray()
     }
 }

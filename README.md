@@ -1,10 +1,21 @@
 # EasyLang
 
-an application that helps to learn new vocabulary in other languages by scanning images with Augmented Reality module.
+is an Android app built with Kotlin + Jetpack Compose that uses Google Gemini Vision to scan real-world objects, name them, translate them into your target language, and help you remember them through spaced repetition review.
 
-### Main Features
+### Features
+
+📷 Scan objects with CameraX and Gemini Vision API
+🌐 Instant translation into your chosen language
+🗣 IPA & example sentences for pronunciation help
+💾 Save vocabulary to a local Room database
+⏳ Spaced repetition review system (SM-2 algorithm)
+📴 Offline fallback via ML Kit for basic object labeling
+
+### Tech Stack
 1. Kotlin
-2. Jetpack Compose
-3. MVVM
-4. Retrofit
-5. ML Kit API
+2. Jetpack Compose (Material 3)
+5. CameraX (image capture/stream)
+6. Google AI SDK (Gemini) for multimodal vision + text
+7. Room for local storage
+8. Coil (image/thumbs) 
+9. Coroutines (suspend calls)

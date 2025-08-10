@@ -9,18 +9,9 @@ import androidx.camera.core.ImageCaptureException
 import androidx.camera.core.Preview
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.Snackbar
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -28,6 +19,7 @@ import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
+import com.alexaded.easylang.core.util.GeminiRateLimiter
 import com.alexaded.easylang.ui.components.ResultCard
 import java.io.File
 
@@ -40,6 +32,12 @@ fun ScanScreen(
     val ctx = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current
     val state by viewModel.state
+
+    // --- rate-limit dialog state ---
+    var showLimit by remember { mutableStateOf(false) }
+    LaunchedEffect(state.error) {
+        showLimit = state.error?.contains("Request limit reached", ignoreCase = true) == true
+    }
 
     var imageCapture by remember { mutableStateOf<ImageCapture?>(null) }
 
@@ -140,19 +138,48 @@ fun ScanScreen(
             CircularProgressIndicator(Modifier.align(Alignment.Center))
         }
 
-        state.error?.let { msg ->
-            Snackbar(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(16.dp)
-            ) { Text(msg) }
+        // --- rate-limit dialog (instead of Snackbar) ---
+        if (showLimit) {
+            val (minCount, minResetIn) = remember { GeminiRateLimiter.minuteUsage(ctx) }
+            val (monCount, monResetIn) = remember { GeminiRateLimiter.monthUsage(ctx) }
+            val minRemaining = remember { GeminiRateLimiter.minuteRemaining(ctx) }
+            val monRemaining = remember { GeminiRateLimiter.monthRemaining(ctx) }
+
+            AlertDialog(
+                onDismissRequest = { showLimit = false; viewModel.clearResult() },
+                title = { Text("You’ve hit the limit") },
+                text = {
+                    Column {
+                        Text("Please wait a bit before scanning again.")
+                        Spacer(Modifier.height(12.dp))
+                        Text("Per-minute: $minCount used, $minRemaining left.")
+                        Text("Resets in: ${formatDuration(minResetIn)}")
+                        Spacer(Modifier.height(8.dp))
+                        Text("Per-month: $monCount used, $monRemaining left.")
+                        if (monResetIn > 0) Text("Monthly resets in: ${formatDuration(monResetIn)}")
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = { showLimit = false; viewModel.clearResult() }) {
+                        Text("OK")
+                    }
+                }
+            )
+        } else {
+            // Generic error Snackbar for non-rate-limit errors
+            state.error?.let { msg ->
+                Snackbar(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .padding(16.dp)
+                ) { Text(msg) }
+            }
         }
 
         state.result?.let { r ->
             ResultCard(
                 result = r,
                 onSave = {
-                    // TODO: Save to DB (use your SaveVocabUseCase)
                     onSaved()
                     viewModel.clearResult()
                 },
@@ -160,4 +187,19 @@ fun ScanScreen(
             )
         }
     }
+}
+
+@Composable
+private fun formatDuration(ms: Long): String {
+    if (ms <= 0) return "now"
+    val sec = (ms / 1000) % 60
+    val min = (ms / (60 * 1000)) % 60
+    val hr = (ms / (60 * 60 * 1000)) % 24
+    val day = (ms / (24 * 60 * 60 * 1000))
+    return buildString {
+        if (day > 0) append("${day}d ")
+        if (hr > 0) append("${hr}h ")
+        if (min > 0) append("${min}m ")
+        if (sec > 0 && day == 0L) append("${sec}s")
+    }.trim().ifEmpty { "soon" }
 }

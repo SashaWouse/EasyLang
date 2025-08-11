@@ -38,7 +38,8 @@ private val Supported = listOf(
 @Composable
 fun UserPage(
     onGoScan: () -> Unit = {},
-    onGoSettings: () -> Unit = {}
+    onGoSettings: () -> Unit = {},
+    onGoVocab: () -> Unit = {}
 ) {
     val scope = rememberCoroutineScope()
     val ctx = LocalContext.current
@@ -115,6 +116,11 @@ fun UserPage(
                     }
                 }
             }
+
+            Button(
+                onClick = onGoVocab,
+                modifier = Modifier.fillMaxWidth().height(56.dp)
+            ) { Text("\uD83D\uDCDA View saved vocabulary")}
 
             Button(
                 onClick = onGoScan,

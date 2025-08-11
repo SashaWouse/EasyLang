@@ -25,7 +25,8 @@ import com.alexaded.easylang.ui.vocab.VocabListScreen
 import com.alexaded.easylang.ui.vocab.VocabListViewModel
 import com.alexaded.easylang.ui.review.ReviewScreen
 import com.alexaded.easylang.ui.review.ReviewViewModel
-import com.alexaded.easylang.ui.settings.SettingsScreen
+import com.alexaded.easylang.ui.user.SettingsScreen
+import com.alexaded.easylang.ui.user.UserPage
 
 class MainActivity : ComponentActivity() {
 
@@ -39,10 +40,14 @@ class MainActivity : ComponentActivity() {
         setContent {
             // build repositories from Application singletons
             val app = LocalContext.current.applicationContext as App
-            val scanVm = remember { ScanViewModel(ScanRepository(app.gemini, app)) }
+
+            // create vocabRepo first so you can pass it into other viewmodels
             val vocabRepo = remember { VocabRepository(app.db.vocab()) }
+
+            val scanVm = remember { ScanViewModel(ScanRepository(app.gemini, app), vocabRepo) }
             val vocabVm = remember { VocabListViewModel(vocabRepo) }
             val reviewVm = remember { ReviewViewModel(vocabRepo) }
+
 
             MaterialTheme {
                 Surface {
@@ -73,10 +78,19 @@ fun AppNav(
     reviewVm: ReviewViewModel
 ) {
     val nav = rememberNavController()
-    NavHost(nav, startDestination = "scan") {
+    NavHost(nav, startDestination = "user") {
+        composable("user") {
+            UserPage(
+                onGoScan = { nav.navigate("scan") },
+                onGoSettings = { nav.navigate("settings") }
+            )
+        }
         composable("scan")     { ScanScreen(viewModel = scanVm) }
         composable("vocab")    { VocabListScreen(vm = vocabVm) }
         composable("review")   { ReviewScreen(vm = reviewVm) }
         composable("settings") { SettingsScreen() }
     }
 }
+
+
+

@@ -1,4 +1,4 @@
-package com.alexaded.easylang.ui.settings
+package com.alexaded.easylang.ui.user
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*

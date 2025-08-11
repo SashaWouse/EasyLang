@@ -1,5 +1,5 @@
-// VocabEntity.kt
 package com.alexaded.easylang.data.local
+
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 
@@ -11,7 +11,7 @@ data class VocabEntity(
     val languageCode: String,
     val example: String?,
     val ipa: String?,
-    val confidence: Float?,
+    val confidence: Float,       // keep non-null in DB
     val imagePath: String?,
     val createdAt: Long,
     val nextReviewAt: Long,

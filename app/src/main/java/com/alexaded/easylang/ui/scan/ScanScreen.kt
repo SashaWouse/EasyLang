@@ -19,6 +19,7 @@ import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
+import com.alexaded.easylang.core.prefs.UserPrefs
 import com.alexaded.easylang.core.util.GeminiRateLimiter
 import com.alexaded.easylang.ui.components.ResultCard
 import java.io.File
@@ -26,14 +27,17 @@ import java.io.File
 @Composable
 fun ScanScreen(
     viewModel: ScanViewModel,
-    targetLang: String = "fr",
     onSaved: () -> Unit = {}
 ) {
     val ctx = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current
     val state by viewModel.state
 
-    // --- rate-limit dialog state ---
+    // selected language from DataStore
+    val (langCode, langName) =
+        UserPrefs.language.collectAsState(initial = "fr" to "Français").value
+
+    // rate-limit dialog state
     var showLimit by remember { mutableStateOf(false) }
     LaunchedEffect(state.error) {
         showLimit = state.error?.contains("Request limit reached", ignoreCase = true) == true
@@ -42,7 +46,6 @@ fun ScanScreen(
     var imageCapture by remember { mutableStateOf<ImageCapture?>(null) }
 
     Box(Modifier.fillMaxSize()) {
-
         // Camera preview + bind
         AndroidView(
             modifier = Modifier.fillMaxSize(),
@@ -110,15 +113,8 @@ fun ScanScreen(
 
                         override fun onImageSaved(result: ImageCapture.OutputFileResults) {
                             try {
-                                val size = temp.length()
-                                Log.d("ScanScreen", "saved: ${result.savedUri} size=$size")
-                                if (size <= 0) {
-                                    Toast.makeText(ctx, "Empty capture", Toast.LENGTH_SHORT).show()
-                                    return
-                                }
                                 val bytes = temp.readBytes()
-                                Toast.makeText(ctx, "Captured ${bytes.size / 1024} KB", Toast.LENGTH_SHORT).show()
-                                viewModel.analyze(bytes, targetLang)
+                                viewModel.analyze(bytes, langCode)   // <-- use langCode
                             } catch (e: Exception) {
                                 Log.e("ScanScreen", "read bytes failed", e)
                                 Toast.makeText(ctx, "Read failed: ${e.message}", Toast.LENGTH_SHORT).show()
@@ -129,16 +125,14 @@ fun ScanScreen(
                     }
                 )
             },
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .padding(24.dp)
+            modifier = Modifier.align(Alignment.BottomCenter).padding(24.dp)
         ) { Text("Scan") }
 
         if (state.loading) {
             CircularProgressIndicator(Modifier.align(Alignment.Center))
         }
 
-        // --- rate-limit dialog (instead of Snackbar) ---
+        // rate-limit dialog
         if (showLimit) {
             val (minCount, minResetIn) = remember { GeminiRateLimiter.minuteUsage(ctx) }
             val (monCount, monResetIn) = remember { GeminiRateLimiter.monthUsage(ctx) }
@@ -166,28 +160,26 @@ fun ScanScreen(
                 }
             )
         } else {
-            // Generic error Snackbar for non-rate-limit errors
             state.error?.let { msg ->
-                Snackbar(
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .padding(16.dp)
-                ) { Text(msg) }
+                Snackbar(Modifier.align(Alignment.BottomCenter).padding(16.dp)) { Text(msg) }
             }
         }
 
+        // Single ResultCard overlay
         state.result?.let { r ->
             ResultCard(
                 result = r,
+                targetLangLabel = langName,
                 onSave = {
+                    viewModel.saveResult(langCode)  // <-- pass langCode here as well
                     onSaved()
-                    viewModel.clearResult()
                 },
                 onDismiss = { viewModel.clearResult() }
             )
         }
     }
 }
+
 
 @Composable
 private fun formatDuration(ms: Long): String {

@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.alexaded.easylang.data.repo.ScanRepository
+import com.alexaded.easylang.data.repo.VocabRepository
 import com.alexaded.easylang.domain.model.VisionResult
 import kotlinx.coroutines.launch
 
@@ -15,7 +16,10 @@ data class ScanUiState(
     val error: String? = null
 )
 
-class ScanViewModel(private val repo: ScanRepository) : ViewModel() {
+class ScanViewModel(
+    private val repo: ScanRepository,
+    private val vocabRepo: VocabRepository // ✅ Inject this
+) : ViewModel() {
 
     private val _state = mutableStateOf(ScanUiState())
     val state: State<ScanUiState> = _state
@@ -35,6 +39,18 @@ class ScanViewModel(private val repo: ScanRepository) : ViewModel() {
                     ScanUiState(error = it.message ?: "Failed")
                 }
             )
+        }
+    }
+
+    fun saveResult(targetLangCode: String, imagePath: String? = null) {
+        val r = _state.value.result ?: return
+        viewModelScope.launch {
+            try {
+                vocabRepo.saveFromVision(r, targetLangCode, imagePath)
+                clearResult()
+            } catch (t: Throwable) {
+                Log.e("ScanVM", "Save failed", t)
+            }
         }
     }
 

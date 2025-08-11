@@ -2,10 +2,13 @@ package com.alexaded.easylang.ui.review
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.alexaded.easylang.core.util.scheduleNext
 import com.alexaded.easylang.data.repo.VocabRepository
 import com.alexaded.easylang.domain.model.VocabItem
-import kotlinx.coroutines.flow.*
+import com.alexaded.easylang.domain.model.scheduleNext
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
 data class ReviewState(
@@ -20,7 +23,7 @@ class ReviewViewModel(private val repo: VocabRepository) : ViewModel() {
 
     init {
         viewModelScope.launch {
-            repo.due(System.currentTimeMillis()).collect { due ->
+            repo.due(System.currentTimeMillis()).collectLatest { due: List<VocabItem> ->
                 _state.value = _state.value.copy(
                     queue = due,
                     current = due.firstOrNull()
@@ -31,8 +34,8 @@ class ReviewViewModel(private val repo: VocabRepository) : ViewModel() {
 
     fun grade(grade: Int) = viewModelScope.launch {
         val cur = _state.value.current ?: return@launch
-        val nextItem = scheduleNext(cur, grade)
-        repo.save(nextItem)                 // обновили карточку в БД
+        val updated = cur.scheduleNext(grade)  // your extension from before
+        repo.update(updated)                   // persist changes
         val newQueue = _state.value.queue.drop(1)
         _state.value = _state.value.copy(
             queue = newQueue,
@@ -40,3 +43,4 @@ class ReviewViewModel(private val repo: VocabRepository) : ViewModel() {
         )
     }
 }
+

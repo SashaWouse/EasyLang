@@ -1,24 +1,44 @@
-// VocabRepository.kt
 package com.alexaded.easylang.data.repo
-import com.alexaded.easylang.data.local.*
+
+import com.alexaded.easylang.data.local.VocabDao
 import com.alexaded.easylang.domain.model.VocabItem
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
-object MapVocab {
-    fun toEntity(d: VocabItem) = VocabEntity(
-        d.id, d.detectedLabel, d.translated, d.languageCode, d.example, d.ipa,
-        d.confidence, d.imagePath, d.createdAt, d.nextReviewAt, d.easiness,
-        d.intervalDays, d.repetitions
-    )
-    fun toDomain(e: VocabEntity) = VocabItem(
-        e.id, e.detectedLabel, e.translated, e.languageCode, e.example, e.ipa,
-        e.confidence, e.imagePath, e.createdAt, e.nextReviewAt, e.easiness,
-        e.intervalDays, e.repetitions
-    )
-}
+import com.alexaded.easylang.domain.model.VisionResult
 
 class VocabRepository(private val dao: VocabDao) {
-    fun all() = dao.all().map { it.map(MapVocab::toDomain) }
-    fun due(now: Long) = dao.due(now).map { it.map(MapVocab::toDomain) }
-    suspend fun save(item: VocabItem) = dao.upsert(MapVocab.toEntity(item))
+
+    suspend fun saveFromVision(r: VisionResult, targetLangCode: String, imagePath: String? = null): Long {
+        val item = VocabItem(
+            detectedLabel = r.labelEn,
+            translated = r.labelTarget,
+            languageCode = targetLangCode,
+            example = r.exampleTarget,
+            ipa = r.ipa,
+            confidence = r.confidence,
+            imagePath = imagePath
+        )
+        return save(item)
+    }
+
+    // Return DOMAIN objects to the UI
+    fun all(): Flow<List<VocabItem>> =
+        dao.all().map { list -> list.map { it.toDomain() } }
+
+    fun due(now: Long): Flow<List<VocabItem>> =
+        dao.due(now).map { list -> list.map { it.toDomain() } }
+
+    // Save/insert a DOMAIN object
+    suspend fun insert(item: VocabItem): Long =
+        dao.insert(item.toEntity())
+
+    // Alias if you prefer save(...)
+    suspend fun save(item: VocabItem): Long =
+        dao.insert(item.toEntity())
+
+    // Update an existing item (useful for review scheduling)
+    suspend fun update(item: VocabItem) =
+        dao.update(item.toEntity())
+
 }

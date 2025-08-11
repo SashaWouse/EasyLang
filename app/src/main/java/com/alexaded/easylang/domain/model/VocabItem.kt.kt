@@ -1,6 +1,7 @@
-// VocabItem.kt
 package com.alexaded.easylang.domain.model
+
 import java.util.UUID
+
 data class VocabItem(
     val id: String = UUID.randomUUID().toString(),
     val detectedLabel: String,
@@ -8,7 +9,7 @@ data class VocabItem(
     val languageCode: String,
     val example: String?,
     val ipa: String?,
-    val confidence: Float?,
+    val confidence: Float?,         // nullable in domain
     val imagePath: String?,
     val createdAt: Long = System.currentTimeMillis(),
     val nextReviewAt: Long = System.currentTimeMillis(),

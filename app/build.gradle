@@ -12,7 +12,7 @@ def aiKey = localProps.getProperty("GAI_API_KEY", "")
 
 android {
     namespace 'com.alexaded.easylang'
-    compileSdkVersion 34   // use 36 only if you installed it
+    compileSdkVersion 35   // use 36 only if you installed it
 
     defaultConfig {
         applicationId "com.alexaded.easylang"
@@ -74,4 +74,9 @@ dependencies {
     testImplementation 'junit:junit:4.13.2'
     androidTestImplementation 'androidx.test.ext:junit:1.2.1'
     androidTestImplementation 'androidx.test.espresso:espresso-core:3.6.1'
+
+    // Splash Lottie
+    implementation "com.airbnb.android:lottie-compose:6.4.0"
+    implementation "com.google.android.material:material:1.12.0"
+    implementation "androidx.core:core-splashscreen:1.0.1"
 }

@@ -72,6 +72,9 @@ dependencies {
 
     // Icons (match BOM; no version)
     implementation "androidx.compose.material:material-icons-extended"
+
+    // Animated Nav Bar
+    implementation "com.exyte:animated-navigation-bar:1.0.0"
 }
 
 ksp {

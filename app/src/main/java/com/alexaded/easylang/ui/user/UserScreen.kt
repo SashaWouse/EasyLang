@@ -1,7 +1,6 @@
 package com.alexaded.easylang.ui.user
 
 import androidx.annotation.DrawableRes
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -14,9 +13,7 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
-import androidx.compose.material3.TopAppBarDefaults.topAppBarColors
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -25,7 +22,6 @@ import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.alexaded.easylang.R as AppR
 import com.alexaded.easylang.core.prefs.UserPrefs
 import kotlinx.coroutines.launch
@@ -67,7 +63,8 @@ fun UserPage(
     }
 
     val bg = colorResource(AppR.color.myPrimaryLightColor)
-    val primary = colorResource(AppR.color.myPrimarySecondColor)
+    val primary = colorResource(AppR.color.myPrimaryColor)
+    val secondPrm = colorResource(AppR.color.myPrimarySecondColor)
 
     Scaffold(
         containerColor = bg,
@@ -158,7 +155,7 @@ fun UserPage(
                         Modifier
                             .size(10.dp)
                             .clip(CircleShape)
-                            .background(primary)
+                            .background(secondPrm)
                     )
                     if (i < 2) Spacer(Modifier.width(10.dp))
                 }

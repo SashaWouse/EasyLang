@@ -1,6 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 
 <resources>
+
+    <!-- My colors -->
+    <color name="myPrimaryColor">#FF7232</color>
+    <color name="myPrimarySecondColor">#FFBEA1</color>
+    <color name="myPrimaryLightColor">#FFF1EB</color>
+
     <!-- Custom colors -->
     <color name="primaryColor">#b388ff</color>
     <color name="primaryLightColor">#e7b9ff</color>
@@ -20,4 +26,5 @@
     <color name="teal_700">#FF018786</color>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
+
 </resources>

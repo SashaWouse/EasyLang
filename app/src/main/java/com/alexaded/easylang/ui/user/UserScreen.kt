@@ -1,6 +1,9 @@
+
 package com.alexaded.easylang.ui.user
 
 import android.os.Build
+import androidx.annotation.DrawableRes
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -14,24 +17,35 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.colorResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.res.painterResource
 import com.alexaded.easylang.core.prefs.UserPrefs
 import kotlinx.coroutines.launch
+import com.alexaded.easylang.R as AppR
+
 import java.util.Locale
 
-data class Lang(val code: String, val name: String, val flag: String)
-
+data class Lang(
+    val code: String,
+    val name: String,
+    @DrawableRes val flagRes: Int? = null,  // use drawable if available
+    val flagEmoji: String? = null          // fallback
+)
 private val Supported = listOf(
-    Lang("en", "English", "🇬🇧"),
-    Lang("fr", "Français", "🇫🇷"),
-    Lang("es", "Español", "🇪🇸"),
-    Lang("de", "Deutsch", "🇩🇪"),
-    Lang("it", "Italiano", "🇮🇹"),
-    Lang("uk", "Українська", "🇺🇦"),
-    Lang("ru", "Русский", "🇷🇺"),
-    Lang("zh", "中文", "🇨🇳"),
-    Lang("ja", "日本語", "🇯🇵"),
+    Lang("en", "English",    AppR.drawable.uk,       "🇬🇧"),
+    Lang("fr", "Français",   AppR.drawable.france,   "🇫🇷"),
+    Lang("es", "Español",    AppR.drawable.spain,    "🇪🇸"),
+    Lang("de", "Deutsch",    AppR.drawable.germany,  "🇩🇪"),
+    Lang("it", "Italiano",   AppR.drawable.italy,    "🇮🇹"),
+    Lang("uk", "Українська", AppR.drawable.ukraine,  "🇺🇦"),
+    Lang("ru", "Русский",    AppR.drawable.russia,   "🇷🇺"),
+    Lang("zh", "中文",       AppR.drawable.china,    "🇨🇳"),
+    Lang("ja", "日本語",     AppR.drawable.japan,    "🇯🇵")
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -44,40 +58,32 @@ fun UserPage(
     val scope = rememberCoroutineScope()
     val ctx = LocalContext.current
 
-    val phoneLang = remember {
-        val phoneCode = (if (Build.VERSION.SDK_INT >= 24)
-            Locale.getDefault().language
-        else
-            Locale.getDefault().language
-                ).lowercase(Locale.ROOT)
-        Supported.firstOrNull { it.code == phoneCode } ?: Supported.first()
-    }
+    // Default to English when nothing is stored yet
+    val defaultLang = Supported.first() // English
+    val pref by UserPrefs.language.collectAsState(initial = defaultLang.code to defaultLang.name)
 
-    val pref by UserPrefs.language.collectAsState(initial = phoneLang.code to phoneLang.name)
+    // If a saved pref exists, use it; otherwise English
     var selected by remember(pref) {
-        mutableStateOf(Supported.firstOrNull { it.code == pref.first } ?: phoneLang)
+        mutableStateOf(Supported.firstOrNull { it.code == pref.first } ?: defaultLang)
     }
 
     Scaffold(
+        containerColor = colorResource((AppR.color.myPrimaryLightColor)),
         topBar = {
             TopAppBar(
                 title = { Text("EasyLang") },
-                actions = {
-                    TextButton(onClick = onGoSettings) {
-                        Text("Settings")
-                    }
-                }
+                actions = { TextButton(onClick = onGoSettings) { Text("Settings") } }
             )
         }
     ) { padding ->
         Column(
-            Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .padding(16.dp),
+            Modifier.fillMaxSize().padding(padding).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            Text("Select target language:", style = MaterialTheme.typography.titleMedium)
+            Text(
+                "Select target language:",
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
+            )
 
             LazyVerticalGrid(
                 columns = GridCells.Fixed(3),
@@ -87,6 +93,10 @@ fun UserPage(
             ) {
                 items(Supported) { lang ->
                     val isSel = lang.code == selected.code
+                    val overlayAlpha by animateFloatAsState(
+                        targetValue = if (isSel) 0f else 0.35f, label = "overlayAlpha"
+                    )
+
                     Box(
                         modifier = Modifier
                             .clip(MaterialTheme.shapes.large)
@@ -95,24 +105,44 @@ fun UserPage(
                                 color = if (isSel) MaterialTheme.colorScheme.primary else Color.Gray,
                                 shape = MaterialTheme.shapes.large
                             )
-                            .background(
-                                if (isSel) MaterialTheme.colorScheme.primary.copy(alpha = 0.08f)
-                                else Color.Transparent,
-                                shape = MaterialTheme.shapes.large
-                            )
                             .clickable {
                                 selected = lang
                                 scope.launch { UserPrefs.setLanguage(lang.code, lang.name) }
                             }
-                            .padding(vertical = 16.dp)
-                            .fillMaxWidth(),
+                            .padding(12.dp)
+                            .aspectRatio(1f), // square tile like your mock
                         contentAlignment = Alignment.Center
                     ) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(lang.flag, style = MaterialTheme.typography.headlineSmall)
-                            Spacer(Modifier.height(4.dp))
-                            Text(lang.name, style = MaterialTheme.typography.labelMedium)
+                            // Flag (drawable preferred)
+                            if (lang.flagRes != null) {
+                                androidx.compose.foundation.Image(
+                                    painter = painterResource(id = lang.flagRes),
+                                    contentDescription = lang.name,
+                                    modifier = Modifier.size(48.dp).clip(MaterialTheme.shapes.medium),
+                                    contentScale = ContentScale.Crop
+                                )
+                            } else {
+                                Text(
+                                    text = lang.flagEmoji ?: "🏳️",
+                                    style = MaterialTheme.typography.headlineSmall
+                                )
+                            }
+
+                            Spacer(Modifier.height(6.dp))
+                            Text(
+                                lang.name,
+                                style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.sp)
+                            )
                         }
+
+                        // Transparent overlay ON for NOT selected tiles
+                        Box(
+                            modifier = Modifier
+                                .matchParentSize()
+                                .clip(MaterialTheme.shapes.large)
+                                .background(Color.Black.copy(alpha = overlayAlpha))
+                        )
                     }
                 }
             }
@@ -120,16 +150,12 @@ fun UserPage(
             Button(
                 onClick = onGoVocab,
                 modifier = Modifier.fillMaxWidth().height(56.dp)
-            ) { Text("\uD83D\uDCDA View saved vocabulary")}
+            ) { Text("\uD83D\uDCDA View saved vocabulary") }
 
             Button(
                 onClick = onGoScan,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(56.dp)
-            ) {
-                Text("📷 Open Camera & Scan")
-            }
+                modifier = Modifier.fillMaxWidth().height(56.dp)
+            ) { Text("📷 Open Camera & Scan") }
         }
     }
 }

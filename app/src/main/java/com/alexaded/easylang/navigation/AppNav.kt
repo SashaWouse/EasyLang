@@ -1,12 +1,12 @@
 package com.alexaded.easylang.navigation
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.navigation.NavGraph.Companion.findStartDestination
-import androidx.navigation.NavHostController
 import androidx.navigation.compose.*
 import com.alexaded.easylang.ui.splash.LottieSplash
 import com.alexaded.easylang.ui.onboarding.OnboardingScreen
@@ -18,10 +18,7 @@ import com.alexaded.easylang.ui.review.ReviewScreen
 import com.alexaded.easylang.ui.scan.ScanViewModel
 import com.alexaded.easylang.ui.vocab.VocabListViewModel
 import com.alexaded.easylang.ui.review.ReviewViewModel
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Bookmarks
-import androidx.compose.material.icons.outlined.CameraAlt
-import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.ui.unit.dp
 
 @Composable
 fun AppNav(
@@ -30,54 +27,47 @@ fun AppNav(
     reviewVm: ReviewViewModel,
     modifier: Modifier = Modifier
 ) {
-    val root = rememberNavController()
-
-    // Root graph: NO bottom bar here
-    NavHost(root, startDestination = "splash", modifier = modifier) {
-        composable("splash") {
-            LottieSplash {
-                root.navigate("onboard") {
-                    popUpTo("splash") { inclusive = true }
-                    launchSingleTop = true
-                }
-            }
-        }
-        composable("onboard") {
-            OnboardingScreen(
-                onGetStarted = {
-                    root.navigate("main") {
-                        popUpTo("onboard") { inclusive = true }
-                        launchSingleTop = true
-                    }
-                }
-            )
-        }
-        // Enter main area that owns the bottom bar + its own NavHost
-        composable("main") {
-            MainNavWithBottomBar(scanVm, vocabVm, reviewVm)
-        }
-    }
-}
-
-@Composable
-private fun MainNavWithBottomBar(
-    scanVm: ScanViewModel,
-    vocabVm: VocabListViewModel,
-    reviewVm: ReviewViewModel
-) {
     val nav = rememberNavController()
     val backStack by nav.currentBackStackEntryAsState()
     val current = backStack?.destination?.route
-    val showBar = current != "scan" // hide on scan
+
+    // Hide on these screens
+    val hideBarRoutes = setOf("splash", "onboard", "scan")
+    val showBar = current !in hideBarRoutes
 
     Scaffold(
-        bottomBar = { if (showBar) BottomBar(nav, current) }
-    ) { inner ->
+        bottomBar = {
+            if (showBar) {
+                Box(
+                    Modifier
+                        .navigationBarsPadding()
+                        .height(72.dp)      // room for the ball to rise above the bar
+                ) {
+                    AnimatedBottomBar(
+                        nav = nav,
+                        currentRoute = current
+                    )
+                }
+            }
+        }
+    ) { innerPadding ->
         NavHost(
             navController = nav,
-            startDestination = "user",
-            modifier = Modifier.padding(inner)
+            startDestination = "splash",
+            modifier = modifier.padding(innerPadding)
         ) {
+            composable("splash") {
+                LottieSplash {
+                    nav.navigate("onboard") { popUpTo("splash") { inclusive = true } }
+                }
+            }
+            composable("onboard") {
+                OnboardingScreen(
+                    onGetStarted = {
+                        nav.navigate("user") { popUpTo("onboard") { inclusive = true } }
+                    }
+                )
+            }
             composable("user") {
                 UserPage(
                     onGoScan = { nav.navigate("scan") },
@@ -85,36 +75,10 @@ private fun MainNavWithBottomBar(
                     onGoVocab = { nav.navigate("vocab") }
                 )
             }
-            composable("vocab")    { VocabListScreen(vm = vocabVm) }
-            composable("settings") { SettingsScreen() }
-            composable("review")   { ReviewScreen(vm = reviewVm) }
-            composable("scan")     { ScanScreen(viewModel = scanVm) }
-        }
-    }
-}
-
-@Composable
-private fun BottomBar(nav: NavHostController, currentRoute: String?) {
-    data class Item(val route: String, val label: String, val icon: ImageVector)
-    val items = listOf(
-        Item("vocab",   "Saved",    Icons.Outlined.Bookmarks),
-        Item("scan",    "Scan",     Icons.Outlined.CameraAlt),
-        Item("settings","Settings", Icons.Outlined.Settings)
-    )
-    NavigationBar {
-        items.forEach { item ->
-            NavigationBarItem(
-                selected = currentRoute == item.route,
-                onClick = {
-                    nav.navigate(item.route) {
-                        launchSingleTop = true
-                        restoreState = true
-                        popUpTo(nav.graph.findStartDestination().id) { saveState = true }
-                    }
-                },
-                icon = { Icon(item.icon, contentDescription = item.label) },
-                label = { Text(item.label) }
-            )
+            composable("vocab")   { VocabListScreen(vm = vocabVm) }
+            composable("settings"){ SettingsScreen() }
+            composable("review")  { ReviewScreen(vm = reviewVm) }
+            composable("scan")    { ScanScreen(viewModel = scanVm) } // hidden bar here
         }
     }
 }

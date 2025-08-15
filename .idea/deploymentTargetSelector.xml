@@ -4,10 +4,10 @@
     <selectionStates>
       <SelectionState runConfigName="app">
         <option name="selectionMode" value="DROPDOWN" />
-        <DropdownSelection timestamp="2025-08-14T22:35:49.725546Z">
+        <DropdownSelection timestamp="2025-08-15T15:25:23.083683Z">
           <Target type="DEFAULT_BOOT">
             <handle>
-              <DeviceId pluginId="PhysicalDevice" identifier="serial=iraa9twcv48dhm9h" />
+              <DeviceId pluginId="LocalEmulator" identifier="path=/Users/sasha/.android/avd/nightwatch-android-11.avd" />
             </handle>
           </Target>
         </DropdownSelection>

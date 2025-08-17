@@ -60,6 +60,7 @@ class GeminiService(model: String, apiKey: String) {
             ipa = o.optNullable("ipa"),
             exampleTarget = o.optNullable("example_target"),
             confidence = o.optDouble("confidence", 0.0).toFloat(),
+            exampleEn = o.optNullable("example_en"),
             notes = o.optNullable("notes")
         )
     }

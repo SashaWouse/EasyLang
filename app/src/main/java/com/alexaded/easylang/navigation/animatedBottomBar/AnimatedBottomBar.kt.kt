@@ -1,15 +1,17 @@
-package com.alexaded.easylang.navigation
+package com.alexaded.easylang.navigation.animatedBottomBar
 
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bookmarks
-import androidx.compose.material.icons.filled.CameraAlt
-import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.DocumentScanner
+import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.outlined.Bookmarks
+import androidx.compose.material.icons.outlined.DocumentScanner
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.outlined.CameraAlt
-import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -24,6 +26,8 @@ import androidx.navigation.NavHostController
 import com.alexaded.easylang.R as AppR
 import com.exyte.animatednavbar.AnimatedNavigationBar
 import com.exyte.animatednavbar.animation.balltrajectory.Parabolic
+import com.exyte.animatednavbar.animation.indendshape.shapeCornerRadius
+
 
 @Composable
 fun WiggleButton( // <— keep this name stable
@@ -34,6 +38,8 @@ fun WiggleButton( // <— keep this name stable
     title: String,
     modifier: Modifier = Modifier,
 ) {
+    val primary = colorResource(AppR.color.myPrimaryColor)
+
     val scale by animateFloatAsState(if (isSelected) 1f else 0.9f, label = "scale")
     val wiggleX by rememberInfiniteTransition(label = "wiggle").animateFloat(
         initialValue = -3f, targetValue = 3f,
@@ -54,7 +60,7 @@ fun WiggleButton( // <— keep this name stable
         Icon(
             imageVector = backgroundIcon,
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary.copy(alpha = if (isSelected) 0.28f else 0f),
+            tint = primary.copy(alpha = if (isSelected) 0.28f else 0f),
             modifier = Modifier.graphicsLayer {
                 translationX = if (isSelected) wiggleX else 0f
                 scaleX = scale * 1.1f; scaleY = scale * 1.1f
@@ -87,22 +93,23 @@ fun AnimatedBottomBar(
 
     val tabs = remember {
         listOf(
+            Tab("user",    "User",    Icons.Outlined.Home, Icons.Filled.Home),
+            Tab("scan",     "Scan",     Icons.Outlined.DocumentScanner, Icons.Filled.DocumentScanner),
             Tab("vocab",    "Saved",    Icons.Outlined.Bookmarks, Icons.Filled.Bookmarks),
-            Tab("scan",     "Scan",     Icons.Outlined.CameraAlt, Icons.Filled.CameraAlt),
-            Tab("settings", "Settings", Icons.Outlined.Settings,  Icons.Filled.Settings)
         )
     }
 
     val selectedIndex = tabs.indexOfFirst { it.route == currentRoute }.let { if (it == -1) 0 else it }
 
     val primary = colorResource(AppR.color.myPrimaryColor)
-    val secondary = colorResource(AppR.color.secondaryLightColor)
+    val secondary = colorResource(AppR.color.myPrimarySecondColor)
 
     AnimatedNavigationBar(
         selectedIndex = selectedIndex,
         modifier = modifier,
         barColor = secondary,
         ballColor = primary,
+        cornerRadius = shapeCornerRadius(25.dp),
         ballAnimation = Parabolic(maxHeight = 96.dp)
     ){
         tabs.forEachIndexed { index, tab ->

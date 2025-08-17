@@ -1,4 +1,3 @@
-// VisionResult.kt
 package com.alexaded.easylang.domain.model
 data class VisionResult(
     val labelEn: String,
@@ -6,5 +5,6 @@ data class VisionResult(
     val ipa: String?,
     val exampleTarget: String?,
     val confidence: Float,
-    val notes: String?
+    val exampleEn: String?,
+    val notes: String?,
 )

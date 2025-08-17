@@ -3,6 +3,7 @@
 <resources>
 
     <!-- My colors -->
+    <color name="myPrimaryDarkColor">#8C3F1D</color>
     <color name="myPrimaryColor">#FF7232</color>
     <color name="myPrimarySecondColor">#FFBEA1</color>
     <color name="myPrimaryLightColor">#FFF1EB</color>

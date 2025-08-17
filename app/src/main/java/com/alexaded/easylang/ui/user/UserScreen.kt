@@ -12,6 +12,8 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -63,8 +65,9 @@ fun UserPage(
     }
 
     val bg = colorResource(AppR.color.myPrimaryLightColor)
-    val primary = colorResource(AppR.color.myPrimaryColor)
     val secondPrm = colorResource(AppR.color.myPrimarySecondColor)
+    val primary = colorResource(AppR.color.myPrimaryColor)
+    val primaryDark = colorResource(AppR.color.myPrimaryDarkColor)
 
     Scaffold(
         containerColor = bg,
@@ -73,11 +76,28 @@ fun UserPage(
                 title = {
                     Text(
                         "Home",
-                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
+                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
                         color = primary
                     )
                 },
-                actions = { TextButton(onClick = onGoSettings) { Text("Settings") } },
+                actions = {
+                    Surface(
+                        modifier = Modifier
+                            .size(58.dp)
+                            .padding(top = 10.dp, end = 10.dp),
+                        shape = CircleShape,
+                        color = Color.White,
+                        shadowElevation = 4.dp
+                    ) {
+                        IconButton(onClick = onGoSettings) {
+                            Icon(
+                                imageVector = Icons.Outlined.Settings,
+                                contentDescription = "Settings",
+                                tint = Color.Black
+                            )
+                        }
+                    }
+                },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = bg,
                     titleContentColor = primary
@@ -136,7 +156,7 @@ fun UserPage(
                             Box(
                                 Modifier
                                     .matchParentSize()
-                                    .background(Color.Black.copy(alpha = 0.12f))
+                                    .background(primaryDark.copy(alpha = 0.38f))
                             )
                         }
                     }

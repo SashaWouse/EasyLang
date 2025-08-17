@@ -20,7 +20,7 @@ import com.alexaded.easylang.R
 fun OnboardingScreen(
     onGetStarted: () -> Unit
 ) {
-    val primary = colorResource(id = R.color.myPrimaryColor)
+    val primaryOrange = colorResource(id = R.color.myPrimaryColor)
 
     Column(
         modifier = Modifier
@@ -66,7 +66,7 @@ fun OnboardingScreen(
                 .fillMaxWidth()
                 .height(56.dp),
             shape = RoundedCornerShape(14.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = primary)
+            colors = ButtonDefaults.buttonColors(containerColor = primaryOrange)
         ) {
             Text(
                 text = "Let’s Start",

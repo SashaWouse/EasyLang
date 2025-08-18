@@ -17,5 +17,5 @@ is an Android app built with Kotlin + Jetpack Compose that uses Google Gemini Vi
 5. CameraX (image capture/stream)
 6. Google AI SDK (Gemini) for multimodal vision + text
 7. Room for local storage
-8. Coil (image/thumbs) 
-9. Coroutines (suspend calls)
+8. Coroutines (suspend calls)
+9. [Animated NavBar](https://github.com/exyte/AndroidAnimatedNavigationBar)

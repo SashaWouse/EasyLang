@@ -14,3 +14,4 @@ fun flagForCode(code: String): Int? = when (code.lowercase()) {
     "ja" -> AppR.drawable.japan
     else -> null
 }
+

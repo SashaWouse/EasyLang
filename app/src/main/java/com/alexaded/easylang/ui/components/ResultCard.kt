@@ -1,6 +1,7 @@
 package com.alexaded.easylang.ui.components
 
 import androidx.annotation.DrawableRes
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -23,9 +24,9 @@ fun ResultCard(
     result: VisionResult,
     onSave: () -> Unit,
     onDismiss: () -> Unit,
-    targetLangLabel: String? = null,     // keep, but we won't show it if flag provided
-    targetLangCode: String? = null,      // e.g., "es"
-    @DrawableRes targetFlagRes: Int? = null, // e.g., R.drawable.spain
+    targetLangLabel: String? = null,
+    targetLangCode: String? = null,
+    @DrawableRes targetFlagRes: Int? = null,
     isSaving: Boolean = false
 ) {
     val speak = rememberTextSpeaker()
@@ -40,30 +41,23 @@ fun ResultCard(
     ) {
         Column(Modifier.padding(20.dp)) {
 
-            // Title row: Word (Translation) + flag
+            // Header row: Word + (flag on the right)
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
+                verticalAlignment = Alignment.Top
             ) {
                 Column(Modifier.weight(1f)) {
-                    Row(verticalAlignment = Alignment.Bottom) {
-                        Text(
-                            text = result.labelTarget,                   // target word
-                            style = MaterialTheme.typography.headlineMedium.copy(
-                                fontWeight = FontWeight.Bold
-                            )
+                    Text(
+                        text = result.labelTarget, // word in target lang
+                        style = MaterialTheme.typography.headlineMedium.copy(
+                            fontWeight = FontWeight.Bold
                         )
-                        Spacer(Modifier.width(8.dp))
-                        Text(
-                            text = "(${result.labelEn})",                // translation
-                            style = MaterialTheme.typography.labelMedium
-                        )
-                    }
-                    // if you still want the text label, uncomment:
-                    // targetLangLabel?.let {
-                    //     Spacer(Modifier.height(4.dp))
-                    //     Text(it, style = MaterialTheme.typography.labelMedium)
-                    // }
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        text = "(${result.labelEn})", // translation in brackets
+                        style = MaterialTheme.typography.titleMedium
+                    )
                 }
 
                 targetFlagRes?.let { res ->
@@ -113,7 +107,7 @@ fun ResultCard(
                 )
             }
 
-            // Actions (right-aligned)
+            // Actions row
             Spacer(Modifier.height(20.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -124,9 +118,7 @@ fun ResultCard(
                     onClick = onDismiss,
                     enabled = !isSaving,
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = primaryOrange),
-                    border = ButtonDefaults.outlinedButtonBorder.copy(
-                        brush = androidx.compose.ui.graphics.SolidColor(primaryOrange)
-                    )
+                    border = BorderStroke(1.dp, primaryOrange)
                 ) { Text("Close") }
 
                 Spacer(Modifier.width(12.dp))

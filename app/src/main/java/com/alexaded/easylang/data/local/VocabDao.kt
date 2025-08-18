@@ -16,4 +16,7 @@ interface VocabDao {
 
     @Update
     suspend fun update(e: VocabEntity)
+
+    @Delete
+    suspend fun delete(e: VocabEntity)
 }

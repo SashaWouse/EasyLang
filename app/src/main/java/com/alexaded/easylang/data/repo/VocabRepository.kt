@@ -41,4 +41,8 @@ class VocabRepository(private val dao: VocabDao) {
     suspend fun update(item: VocabItem) =
         dao.update(item.toEntity())
 
+    // Update an existing item (useful for review scheduling)
+    suspend fun delete(item: VocabItem) =
+        dao.delete(item.toEntity())
+
 }
